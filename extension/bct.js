@@ -12,6 +12,7 @@
 
 	const BCT_VERSION = "0.7.0b";
 	const BCT_Settings_Version = 22;
+	const BCT_REPO = "https://github.com/zorgjbe/BCTweaks";
 	const BCT_CHANGELOG = `${BCT_VERSION}
 	- Fixed Room slots for private rooms
 `;
@@ -37,7 +38,7 @@
 		name: 'BCTweaks',
 		fullName: 'Bondage Club Tweaks',
 		version: BCT_VERSION,
-		repository: 'https://github.com/agicitag/BCTweaks'
+		repository: BCT_REPO,
 	});
 
 	// ValidationAllLockProperties decides the lock properties to be removed when unlocked
@@ -929,8 +930,8 @@
 
 			// Exit button
 			if (MouseIn(1815, 75, 90, 90)) PreferenceSubscreenBCTSettingsExit();
-			if (MouseIn(1450, 650, 400, 90)) window.open("https://github.com/agicitag/BCTweaks/blob/main/extension/Changelog.md", "_blank");
-			if (MouseIn(1450, 755, 400, 90)) window.open("https://github.com/agicitag/BCTweaks/blob/beta/extension/Changelog.md", "_blank");
+			if (MouseIn(1450, 650, 400, 90)) window.open(`${BCT_REPO}/blob/main/extension/Changelog.md`, "_blank");
+			if (MouseIn(1450, 755, 400, 90)) window.open(`${BCT_REPO}/blob/beta/extension/Changelog.md`, "_blank");
 			if (MouseIn(1500, 860, 300, 90)) resetSettings();
 			// Open the selected subscreen
 			for (let A = 0; A < bctSettingsCategories.length; A++){
