@@ -1,4 +1,19 @@
 
+// ==UserScript==
+// @name         BCTweaks
+// @namespace    https://www.bondageprojects.com/
+// @version      0.7.0b
+// @description  BC extension adding several little useful tweaks to BC.
+// @author       agicitag
+// @downloadURL  https://github.com/agicitag/BCTweaks/raw/main/extension/bctLoader.user.js
+// @match https://bondageprojects.elementfx.com/*
+// @match https://www.bondageprojects.elementfx.com/*
+// @match https://bondage-europe.com/*
+// @match https://www.bondage-europe.com/*
+// @match http://localhost:*/*
+// @run-at       document-end
+// @grant        none
+// ==/UserScript==
 
 (async function () {
 
