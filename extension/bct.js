@@ -1,4 +1,4 @@
-const BCT_VERSION = "0.6.11";
+const BCT_VERSION = "0.7.0b";
 const BCT_Settings_Version = 22;
 const BCT_CHANGELOG = `${BCT_VERSION}
 - Fixed Room slots for private rooms
