@@ -73,6 +73,12 @@ interface ItemProperties {
     MaxTime?: number;
 }
 
+/** A BCTweaks lock definition. `MaxTime` and `RemovalTime` are copied onto the worn item; they are not `MaxTimer` or `RemoveTime`. */
+interface BCTweaksDefinitionItem extends AssetDefinition.Item {
+    MaxTime?: number;
+    RemovalTime?: number;
+}
+
 declare function ChatRoomCanAddAsBF(): boolean;
 declare function ChatRoomCanRemoveAsBF(): boolean;
 

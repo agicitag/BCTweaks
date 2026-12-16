@@ -2668,8 +2668,8 @@
 
 	const BF_LOCK_QUOTE = `"Good friends help; best ones make you helpless"`;
 
+	/** @type {BCTweaksDefinitionItem} */
 	const bflock = {
-		AllowType : ["LockPickSeed"],
 		Effect : [],
 		ExclusiveUnlock: true,
 		Extended: true,
@@ -2680,8 +2680,8 @@
 		Value: 70,
 		Wear: false
 	}
+	/** @type {BCTweaksDefinitionItem} */
 	const bftimerlock = {
-		AllowType : ["LockPickSeed"],
 		Effect : [],
 		ExclusiveUnlock: true,
 		Extended: true,
@@ -2743,7 +2743,7 @@
 
 	function createBFlocks() {
 		const miscGroup = AssetFemale3DCG.find((g) => g.Group === "ItemMisc");
-		if (!miscGroup) {
+		if (!miscGroup || miscGroup.Group !== "ItemMisc") {
 			console.error('BCTweaks: unable to find ItemMisc group');
 			return;
 		}
