@@ -1574,33 +1574,6 @@
 			ActivityChatRoomBCTArousalSync(args[0]);
 		});
 
-		// Handle random effects
-		modAPI.hookFunction('ActivityEffectFlat', 2, (args, next) => {
-			let C = args[1];
-			let Amount = args[2];
-			let Zone = args[3];
-			let Count = args[4];
-			let Asset = args[5];
-
-			// next also already calls BCTActivitySetArousalTimer
-			if (PreferenceGetZoneOrgasm(C, Zone)){
-				next(args)
-			}
-			else{
-				// Converts from activity name to the activity object
-				if ((Amount == null) || (typeof Amount != "number")) return;
-				if ((Count == null) || (Count == undefined) || (Count == 0)) Count = 1;
-
-				// Calculates the next progress factor
-				var Factor = Amount; // Check how much the character likes the activity, from -10 to +10
-				Factor = Factor + (PreferenceGetZoneFactor(C, Zone) * 5) - 10; // The zone used also adds from -10 to +10
-				Factor = Factor + ActivityFetishFactor(C) * 2; // Adds a fetish factor based on the character preferences
-				Factor = Factor + Math.round(Factor * (Count - 1) / 3); // if the action is done repeatedly, we apply a multiplication factor based on the count
-
-				BCTActivitySetArousalTimer(C, null, Zone, Factor, Asset);
-			}
-		});
-
 		modAPI.hookFunction('ActivitySetArousalTimer', 2, (args, next) => {
 			let C = args[0];
 			let Activity = args[1];
