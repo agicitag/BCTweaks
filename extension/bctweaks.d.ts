@@ -2,10 +2,13 @@ interface BCTSettings {
     version: number;
     showChangelog: boolean;
     bctIconOnlyShowOnHover: boolean;
+    allIconOnlyShowOnHover: boolean;
 
     ItemPerm: string[];
 
     splitOrgasmArousal: boolean;
+    arousalAffectsOrgasmProgress: boolean;
+    arousalAffectsErection: boolean;
     arousalProgressMultiplier: number;
     orgasmProgressMultiplier: number;
     arousalDecayMultiplier: number;
@@ -73,25 +76,12 @@ interface ItemProperties {
 declare function ChatRoomCanAddAsBF(): boolean;
 declare function ChatRoomCanRemoveAsBF(): boolean;
 
-declare function PreferenceSubscreenBCTArousalLoad();
-declare function PreferenceSubscreenBCTArousalRun();
-declare function PreferenceSubscreenBCTArousalClick();
-declare function PreferenceSubscreenBCTArousalExit();
-
-declare function PreferenceSubscreenBCTTailwagLoad();
-declare function PreferenceSubscreenBCTTailwagRun();
-declare function PreferenceSubscreenBCTTailwagClick();
-declare function PreferenceSubscreenBCTTailwagExit();
-
-declare function PreferenceSubscreenBCTTweaksLoad();
-declare function PreferenceSubscreenBCTTweaksRun();
-declare function PreferenceSubscreenBCTTweaksClick();
-declare function PreferenceSubscreenBCTTweaksExit();
-
-declare function PreferenceSubscreenBCTBestFriendsLoad();
-declare function PreferenceSubscreenBCTBestFriendsRun();
-declare function PreferenceSubscreenBCTBestFriendsClick();
-declare function PreferenceSubscreenBCTBestFriendsExit();
+interface BCTSettingsPage {
+    load: () => void;
+    run?: () => void;
+    click?: () => void;
+    exit: () => void;
+}
 
 interface BCT_API {
     HintForeColor: string;

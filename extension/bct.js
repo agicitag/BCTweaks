@@ -536,500 +536,484 @@
 			BCTTweaks: "Tweaks",
 			BCTBestFriends: "Best Friends"
 		};
-		const MENU_ELEMENT_X_OFFSET = 1050;
-
-		/** @type {Record<string, any[]>} */
-		let menuElements = {};
-		for (let category of bctSettingsCategories){
-			menuElements[category] = [];
-		}
-
-		let settingsHint = "";
-		let currentHint = 0;
-		let currentPageNumber = 0;
-
+		const BCT_SETTINGS_SCREEN = "bct-settings";
 		let BCTPreferenceSubscreen = "BCTSettings";
 
-				/**
-		 * Draws a word wrapped text in a rectangle
-		 * @param {string} Text - Text to draw
-		 * @param {number} X - Position of the rectangle on the X axis
-		 * @param {number} Y - Position of the rectangle on the Y axis
-		 * @param {number} Width - Width of the rectangle
-		 * @param {number} Height - Height of the rectangle
-		 * @param {string} ForeColor - Foreground color
-		 * @param {string} [BackColor] - Background color
-		 * @param {number} [MaxLine] - Maximum of lines the word can wrap for
-		 * @returns {void} - Nothing
-		 */
-		function DrawTextWrapGood(Text, X, Y, Width, Height, ForeColor = "Black", BackColor = undefined, BorderColor = "Black", MaxLine = undefined) {
-			// ControllerAddActiveArea(X, Y);
-			// Draw the rectangle if we need too
-			if (BackColor != null) {
-				MainCanvas.beginPath();
-				MainCanvas.rect(X, Y, Width, Height);
-				MainCanvas.fillStyle = BackColor;
-				MainCanvas.fillRect(X, Y, Width, Height);
-				MainCanvas.fill();
-				MainCanvas.lineWidth = 2;
-				MainCanvas.strokeStyle = BorderColor;
-				MainCanvas.stroke();
-				MainCanvas.closePath();
+		function bctSettingsInstallStyle() {
+			let style = document.getElementById("bct-settings-style");
+			if (!(style instanceof HTMLStyleElement)) {
+				style = document.createElement("style");
+				style.id = "bct-settings-style";
+				document.head.append(style);
 			}
-			if (!Text) return;
-
-			// Sets the text size if there's a maximum number of lines
-			let TextSize;
-			if (MaxLine != null) {
-				TextSize = MainCanvas.font;
-				GetWrapTextSize(Text, Width, MaxLine);
-			}
-
-			// Split the text if it wouldn't fit in the rectangle
-			MainCanvas.fillStyle = ForeColor;
-			Y = Y + Math.floor(0.66 * (parseInt(MainCanvas.font.substring(0, 2))));
-			if (MainCanvas.measureText(Text).width > Width) {
-				const words = fragmentText(Text, Width);
-				let line = '';
-
-				// Splits the words and draw the text
-				line = '';
-				for (let n = 0; n < words.length; n++) {
-					const testLine = line + words[n] + ' ';
-					if (MainCanvas.measureText(testLine).width > Width && n > 0) {
-						MainCanvas.fillText(line, X + 5, Y);
-						line = words[n] + ' ';
-						Y += 46;
-					}
-					else {
-						line = testLine;
-					}
-				}
-				MainCanvas.fillText(line, X + 5, Y);
-
-			} else MainCanvas.fillText(Text, X + 5, Y);
-
-			// Resets the font text size
-			if ((MaxLine != null) && (TextSize != null))
-				MainCanvas.font = TextSize;
-
+			style.textContent = `
+#bct-settings.screen.screen-hgroup-in-header:has(> .bct-settings-footer) {
+	grid-template:
+		"header" min-content
+		"main" minmax(0, 1fr)
+		"footer" min-content
+		/ auto;
+}
+#bct-settings.screen.screen-hgroup-in-header:has(> .bct-settings-footer) .screen-main-container {
+	min-height: 0;
+}
+#bct-settings .screen-hgroup {
+	color: black;
+}
+#bct-settings .screen-main > * {
+	pointer-events: auto;
+}
+#bct-settings .bct-settings-footer {
+	grid-area: footer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap);
+	min-width: 0;
+	padding: 0.1em calc(var(--scrollbar-width) + var(--scrollbar-gutter)) 0.2em;
+	color: black;
+}
+#bct-settings .bct-settings-tip {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin: 0;
+	padding: 0.05em 0.5em;
+	font-size: 0.75em;
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#bct-settings .bct-settings-version {
+	flex: 0 0 auto;
+	margin-left: auto;
+	font-size: 0.65em;
+	opacity: 0.85;
+}
+#bct-settings .bct-settings-button-grid {
+	grid-template-columns: max-content;
+	grid-template-rows: repeat(4, min-content);
+	grid-auto-flow: column;
+	grid-auto-columns: max-content;
+	align-content: start;
+	width: max-content;
+	height: max-content;
+	max-height: 100%;
+	overflow: auto;
+}
+#bct-settings .preference-settings-aligned-grid > .preference-labelled-input {
+	display: grid;
+	grid-template-columns: subgrid;
+	grid-column: 1 / -1;
+	align-items: center;
+}
+#bct-settings .preference-labelled-input > label,
+#bct-settings .preference-labelled-input > span {
+	grid-column: 2;
+	white-space: nowrap;
+}
+#bct-settings .preference-labelled-input > input {
+	grid-column: 3;
+	justify-self: stretch;
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+}
+#bct-settings .preference-labelled-input > input.element-input-number {
+	justify-self: start;
+	width: 8em;
+}
+#bct-settings .preference-labelled-input > .hint-button {
+	grid-column: 4;
+	justify-self: end;
+}
+#bct-settings .preference-labelled-input > .button:not(.hint-button),
+#bct-settings .screen-main > .button {
+	--inner-border-width: calc(2 * var(--border-width));
+	box-sizing: border-box;
+	width: min(24vh, 12vw);
+	width: min(24dvh, 12dvw);
+	min-width: 7em;
+	height: calc(2.3em + 2 * var(--inner-border-width) + 2 * var(--border-width));
+	padding-inline: 0.8em;
+}
+#bct-settings .preference-labelled-input > .button:not(.hint-button) {
+	grid-column: 3;
+	justify-self: start;
+}
+#bct-settings .screen-main > .button {
+	margin: 0 var(--gap) var(--gap) 0;
+}
+/* The label paints a 50% white plate over the button. On red that reads as pink. */
+#bct-reset-confirm {
+	--button-color: red;
+	--hover-color: red;
+	--active-color: red;
+}
+#bct-settings .button-tooltip {
+	/* fit-content shrinks to the tiny hint button. max-content uses the text, then wraps at max-width. */
+	width: max-content;
+	max-width: min(96vh, 48vw);
+	max-width: min(96dvh, 48dvw);
+	white-space: normal;
+	text-wrap: wrap;
+	text-align: left;
+	z-index: 5;
+}
+/* Hang left tooltips from the top of the hint so they stay under the header instead of crossing it. */
+#bct-settings .button-tooltip-left {
+	top: 0;
+	transform: none;
+}
+`;
+			document.head.append(style);
 		}
+		bctSettingsInstallStyle();
 
 		/**
-		 * @param {number} Left
-		 * @param {number} Top
-		 * @param {number} Width
-		 * @param {number} Height
-		 * @param {string[]} List
-		 * @param {number} Index
-		 */
-		function BCTPreferenceDrawBackNextButton(Left, Top, Width, Height, List, Index) {
-			DrawBackNextButton(Left, Top, Width, Height, List[Index], "White", "",
-				() => List[PreferenceGetPreviousIndex(List, Index)],
-				() => List[PreferenceGetNextIndex(List, Index)],
-			);
-		}
-
-		function getNewYPos(){
-			let yPos = 200;
-			if (menuElements[BCTPreferenceSubscreen].length > 0){
-				let lastElement = menuElements[BCTPreferenceSubscreen][menuElements[BCTPreferenceSubscreen].length - 1];
-				yPos = lastElement.yPos + lastElement.yModifier + 75;
-			}
-			return yPos;
-		}
-
-		/**
-		 * @param {number} width
-		 * @param {number} height
 		 * @param {string} text
-		 * @param {*} setting
-		 * @param {string} hint
-		 * @param {string} grayedOutReference
-		 * @param {number} xModifier
-		 * @param {number} yModifier
-		 * @param {string} elementText
 		 */
-		function addMenuCheckbox(width, height, text, setting, hint, grayedOutReference = "false", xModifier = 0, yModifier = 0, elementText = ""){
-			menuElements[BCTPreferenceSubscreen].push({
-				type: "Checkbox",
-				yPos: getNewYPos(),
-				width: width,
-				height: height,
-				text: text,
-				setting: setting,
-				hint: hint,
-				grayedOutReference: grayedOutReference,
-				xModifier: xModifier,
-				yModifier: yModifier,
-				elementText: elementText,
-			});
+		function setStatus(text) {
+			PreferenceMessage = text;
+			const status = ElementWrap(`${BCT_SETTINGS_SCREEN}-status`);
+			if (!status) return;
+			status.textContent = text;
+			status.style.color = text ? "red" : "";
 		}
-		function addMenuButton(width, height, text, elementText, clickFunction, hint, xModifier = 0, yModifier = 0){
-			menuElements[BCTPreferenceSubscreen].push({
-				type: "Button",
-				yPos: getNewYPos(),
-				width: width,
-				height: height,
-				text: text,
-				elementText: elementText,
-				clickFunction: clickFunction,
-				hint: hint,
-				xModifier: xModifier,
-				yModifier: yModifier,
-			});
-		}
-		function addMenuInput(width, text, setting, identifier, hint, xModifier = 0, yModifier = 0){
-			menuElements[BCTPreferenceSubscreen].push({
-				type: "Input",
-				yPos: getNewYPos(),
-				width: width,
-				text: text,
-				setting: setting,
-				identifier: identifier,
-				hint: hint,
-				xModifier: xModifier,
-				yModifier: yModifier,
-			});
-			ElementCreateInput(identifier, "text", Player.BCT.bctSettings[setting], "100");
-		}
-		function backNextWithBF(setting, backNextOptions) {
-			if (setting == BF_LOCK_NAME || setting == BF_TIMER_LOCK_NAME) {
-				if((backNextOptions.indexOf(Player.BCT.bctSettings.ItemPerm[setting]) < 0)) {
-					return 0;
-				}else {
-					return backNextOptions.indexOf(Player.BCT.bctSettings.ItemPerm[setting]);
-				}
-			}
-			if((backNextOptions.indexOf(Player.BCT.bctSettings[setting]) < 0)) {
-				return 0;
-			}else {
-				return backNextOptions.indexOf(Player.BCT.bctSettings[setting]);
-			}
-		}
-		function addMenuBackNext(width, height, text, setting, backNextOptions, hint, xModifier = 0, yModifier = 0){
-			menuElements[BCTPreferenceSubscreen].push({
-				type: "BackNext",
-				yPos: getNewYPos(),
-				width: width,
-				height: height,
-				text: text,
-				setting: setting,
-				backNextOptions: backNextOptions,
-				hint: hint,
-				xModifier: xModifier,
-				yModifier: yModifier,
-				index: backNextWithBF(setting, backNextOptions),
-				//(backNextOptions.indexOf(Player.BCT.bctSettings[setting]) < 0) ? 0 : backNextOptions.indexOf(Player.BCT.bctSettings[setting])
+
+		/**
+		 * @param {string} id
+		 * @param {string} label
+		 * @param {keyof BCTSettings} setting
+		 * @param {string} hint
+		 * @param {boolean} [disabled]
+		 * @param {(this: HTMLInputElement, ev: Event) => void} [onChange]
+		 */
+		function bctCheckbox(id, label, setting, hint, disabled = false, onChange) {
+			return ElementCheckbox.CreateLabelled(id, label, function (ev) {
+				/** @type {Record<string, boolean>} */ (/** @type {unknown} */ (Player.BCT.bctSettings))[setting] = this.checked;
+				onChange?.call(this, ev);
+			}, {
+				checked: Player.BCT.bctSettings[setting] === true,
+				disabled,
+			}, {
+				container: {
+					classList: ["preference-settings-checkbox"],
+					children: [ElementText.CreateHint(`${id}-hint`, hint, "left")],
+				},
 			});
 		}
 
-		function drawMenuElements(){
-			// Draw the player & controls
-			DrawCharacter(Player, 50, 50, 0.9);
-			DrawButton(1815, 75, 90, 90, "", "White", "Icons/Exit.png");
-
-			MainCanvas.textAlign = "left";
-			if (PreferenceMessage != "") DrawText(PreferenceMessage, 900, 125, "Red", "Black");
-			DrawText("- " + bctSettingCategoryLabels[BCTPreferenceSubscreen] + " Settings -", 500, 125, "Black", "Gray");
-			if(settingsHint != ""){
-				DrawTextWrapGood(settingsHint, 1350, 200, 555, 725, BCT_API.HintForeColor, BCT_API.HintBackColor, BCT_API.HintBorderColor);
+		/**
+		 * @param {string} id
+		 * @param {string} label
+		 * @param {string} hint
+		 * @param {string} value
+		 * @param {{
+		 *   type?: "text" | "number",
+		 *   setting?: keyof BCTSettings,
+		 *   integer?: boolean,
+		 *   min?: number,
+		 *   max?: number,
+		 *   step?: number | "any",
+		 *   required?: boolean,
+		 *   maxLength?: number,
+		 * }} [options]
+		 */
+		function bctInput(id, label, hint, value, options = {}) {
+			const type = options.type ?? "text";
+			/** @type {Partial<Omit<HTMLOptions<"input">, "tag">>} */
+			const htmlOptions = {
+				attributes: {
+					value,
+					maxLength: options.maxLength ?? 100,
+					min: options.min,
+					max: options.max,
+					step: options.step ?? (type === "number" ? (options.integer ? 1 : "any") : undefined),
+					required: options.required ?? type === "number",
+				},
+				eventListeners: type === "number" ? {
+					// The default blur listener rewrites invalid numbers, which would hide the exit error.
+					blur() {},
+				} : undefined,
+			};
+			const input = /** @type {HTMLInputElement} */ (
+				type === "number"
+					? ElementInput.Create(id, { type: "number" }, htmlOptions)
+					: ElementInput.Create(id, { type: "text" }, htmlOptions)
+			);
+			if (options.setting) {
+				input.dataset.bctSetting = options.setting;
+				if (options.integer) input.dataset.bctInteger = "1";
 			}
+			return ElementCreate({
+				tag: "div",
+				classList: ["preference-labelled-input"],
+				children: [
+					{ tag: "label", attributes: { for: id }, children: [label] },
+					input,
+					ElementText.CreateHint(`${id}-hint`, hint, "left"),
+				],
+			});
+		}
 
-			let currentElement;
-			for (let i = 0; i < menuElements[BCTPreferenceSubscreen].length; i++){
-				currentElement = menuElements[BCTPreferenceSubscreen][i];
-				MainCanvas.textAlign = "left";
-				let textColor = "Black";
-				if(eval(currentElement?.grayedOutReference) === true) textColor = "Gray";
-				if(MouseIn(500, currentElement.yPos - 18, MENU_ELEMENT_X_OFFSET - 525, 36)) textColor = "Yellow";
-				if(currentElement.yPos === currentHint) textColor = "Red";
-				DrawText(currentElement.text, 500, currentElement.yPos, textColor, "Gray");
-				switch (currentElement.type) {
-					case "Checkbox":
-						DrawCheckbox(
-							MENU_ELEMENT_X_OFFSET + currentElement.xModifier,
-							currentElement.yPos - currentElement.height/2,
-							currentElement.width,
-							currentElement.height,
-							currentElement.elementText,
-							(eval(currentElement.grayedOutReference)) ? false : Player.BCT.bctSettings[currentElement.setting],
-							eval(currentElement.grayedOutReference)
-						);
-						break;
-					case "Button":
-						MainCanvas.textAlign = "center";
-						DrawButton(
-							MENU_ELEMENT_X_OFFSET + currentElement.xModifier,
-							currentElement.yPos - currentElement.height/2,
-							currentElement.width,
-							currentElement.height,
-							currentElement.elementText,
-							"White",
-							""
-						);
-						break;
-					case "Input":
-						ElementPosition(
-							currentElement.identifier,
-							MENU_ELEMENT_X_OFFSET + currentElement.xModifier + currentElement.width/2,
-							currentElement.yPos,
-							currentElement.width
-						);
-						break;
-					case "BackNext":
-						MainCanvas.textAlign = "center";
-						BCTPreferenceDrawBackNextButton(
-							MENU_ELEMENT_X_OFFSET + currentElement.xModifier,
-							currentElement.yPos - currentElement.height/2,
-							currentElement.width,
-							currentElement.height,
-							currentElement.backNextOptions,
-							currentElement.index
-						);
-						break;
-					default:
-						break;
+		/** Write every number input tagged with a setting, or report each invalid field. */
+		function bctCommitInputs() {
+			const inputs = [...ElementWrap(BCT_SETTINGS_SCREEN)?.querySelectorAll("input[data-bct-setting]") ?? []];
+			/** @type {string[]} */
+			const errors = [];
+			/** @type {HTMLInputElement[]} */
+			const valid = [];
+			for (const node of inputs) {
+				if (!(node instanceof HTMLInputElement) || node.type !== "number") continue;
+				if (!node.checkValidity() || Number.isNaN(node.valueAsNumber)) {
+					if (!errors.length) node.reportValidity();
+					const name = node.labels?.[0]?.textContent?.replace(/:\s*$/, "").trim() || node.id;
+					errors.push(`${name}: ${node.validationMessage || "Enter a valid number."}`);
+					continue;
 				}
+				valid.push(node);
 			}
-		}
-
-		function handleMenuClicks(){
-			// Exit button
-			if (MouseIn(1815, 75, 90, 90)){
-				CommonCallFunctionByName(`PreferenceSubscreen${BCTPreferenceSubscreen}Exit`)
-				return;
+			if (errors.length) {
+				setStatus(errors.join(" "));
+				return false;
 			}
-			let currentElement;
-			let foundElement = false;
-			for (let i = 0; i < menuElements[BCTPreferenceSubscreen].length; i++){
-				currentElement = menuElements[BCTPreferenceSubscreen][i];
-				switch (currentElement.type) {
-					case "Checkbox":
-						if (eval(currentElement.grayedOutReference) === false){
-							if (MouseIn(MENU_ELEMENT_X_OFFSET + currentElement.xModifier, currentElement.yPos - currentElement.height/2, currentElement.width, currentElement.height)){
-								Player.BCT.bctSettings[currentElement.setting] = !Player.BCT.bctSettings[currentElement.setting];
-								foundElement = true;
-							}
-						}
-						break;
-					case "Button":
-						if (MouseIn(MENU_ELEMENT_X_OFFSET + currentElement.xModifier, currentElement.yPos - currentElement.height/2, currentElement.width, currentElement.height)){
-							currentElement.clickFunction();
-							foundElement = true;
-						}
-						break;
-					case "BackNext":
-						if (MouseIn(MENU_ELEMENT_X_OFFSET + currentElement.xModifier, currentElement.yPos - currentElement.height/2, currentElement.width, currentElement.height)){
-							if (MouseX <= MENU_ELEMENT_X_OFFSET + currentElement.width/2) currentElement.index = PreferenceGetPreviousIndex(currentElement.backNextOptions, currentElement.index);
-							else currentElement.index = PreferenceGetNextIndex(currentElement.backNextOptions, currentElement.index);
-							if(currentElement.setting == BF_LOCK_NAME || currentElement.setting == BF_TIMER_LOCK_NAME) {
-								Player.BCT.bctSettings.ItemPerm[currentElement.setting] = currentElement.backNextOptions[currentElement.index];
-							}
-							else Player.BCT.bctSettings[currentElement.setting] = currentElement.backNextOptions[currentElement.index];
-							foundElement = true;
-						}
-						break;
-					default:
-						break;
-				}
-				// Fontsize = 36
-				if (MouseIn(500, currentElement.yPos - 18, MENU_ELEMENT_X_OFFSET - 525, 36)){
-					settingsHint = currentElement.hint;
-					currentHint = currentElement.yPos;
-				}
-				if (foundElement) i = menuElements[BCTPreferenceSubscreen].length;
+			const settings = /** @type {Record<string, number>} */ (/** @type {unknown} */ (Player.BCT.bctSettings));
+			for (const input of valid) {
+				const setting = input.dataset.bctSetting;
+				if (!setting) continue;
+				settings[setting] = input.dataset.bctInteger ? Math.trunc(input.valueAsNumber) : input.valueAsNumber;
 			}
-		}
-
-		function defaultExit(){
-			menuElements[BCTPreferenceSubscreen] = [];
-			BCTPreferenceSubscreen = "BCTSettings";
-			PreferenceMessage = "";
-			settingsHint = "";
-			currentHint = 0;
-			PreferenceExtensionsCurrent = {
-				Identifier: "BCTSettings",
-				ButtonText: "BCTSettings",
-				click: PreferenceSubscreenBCTSettingsClick,
-				run: PreferenceSubscreenBCTSettingsRun,
-				exit: PreferenceSubscreenBCTSettingsExit,
-				load: PreferenceSubscreenBCTSettingsLoad,
-			}
-            PreferenceSubscreenBCTSettingsLoad();
-		}
-
-
-		function PreferenceSubscreenBCTSettingsLoad() {
-			currentPageNumber = 0;
-		};
-
-		function PreferenceSubscreenBCTSettingsRun() {
-
-			// Draw the player & controls
-			DrawCharacter(Player, 50, 50, 0.9);
-			DrawButton(1815, 75, 90, 90, "", "White", "Icons/Exit.png");
-			MainCanvas.textAlign = "left";
-			DrawText("- Bondage Club Tweaks Settings -",	500, 125, "Black", "Gray");
-			MainCanvas.textAlign = "center";
-			//Show tips every 10 secs
-			DrawTextWrapGood(BCT_TIPS[Math.floor(((TimerGetTime()%100000)/100000)*(BCT_TIPS.length))], 1650, 400, 400, 100, BCT_API.HintForeColor);
-
-			DrawText("Your BCTweaks version: " + BCT_VERSION, 1450+400/2, 625, "Black", "Gray");
-			DrawButton(1450, 650, 400, 90, "Open Changelog", "White", "", "Open Changelog on Github");
-			DrawButton(1450, 755, 400, 90, "Open Beta Changelog", "White", "", "Open Beta Changelog on Github");
-			DrawButton(1500, 860, 300, 90, "Reset", "Red", "Icons/Reset.png", "Reset ALL Settings (including best friends list).")
-
-			if (PreferenceMessage != "") DrawText(PreferenceMessage, 865, 125, "Red", "Black");
-
-			// Draw all the buttons to access the submenus
-			for (let A = 0; A < bctSettingsCategories.length; A++) {
-				//DrawButton(500 + 420 * Math.floor(A / 7), 160 + 110 * (A % 7), 400, 90, "", "White", "Icons/" + bctSettingsCategories[A] + ".png");
-				DrawButton(500 + 420 * Math.floor(A / 7), 160 + 110 * (A % 7), 400, 90, "", "White", "Icons/Arcade.png");
-				DrawTextFit(bctSettingCategoryLabels[bctSettingsCategories[A]], 745 + 420 * Math.floor(A / 7), 205 + 110 * (A % 7), 310, "Black");
-				// ControllerAddActiveArea(745 + 420 * Math.floor(A / 7), 205 + 110 * (A % 7));
-			}
-		};
-
-		function resetSettings() {
-				PreferenceSubscreenResetLoad();
-				PreferenceExtensionsCurrent = {
-					Identifier: "Reset",
-					ButtonText: "Reset",
-					click: PreferenceSubscreenResetClick,
-					run: PreferenceSubscreenResetRun,
-					exit: PreferenceSubscreenResetExit,
-					load: PreferenceSubscreenResetLoad,
-				}
-				BCTPreferenceSubscreen = "Reset";
-				PreferencePageCurrent = 1;
-		}
-		function PreferenceSubscreenResetLoad() {
-			currentPageNumber = 1;
-		}
-		function PreferenceSubscreenResetRun() {
-			DrawTextWrapGood("Do you want to reset all settings to Defaults?",1000, 200, 800, 100, BCT_API.HintForeColor);
-			DrawButton(400, 650, 300, 100, "Confirm", "Red","","Confirm Reset and Exit");
-			DrawButton(1300, 650, 300, 100, "Cancel","White","","Cancel Reset");
-		}
-		function PreferenceSubscreenResetClick() {
-			if (MouseIn(400, 650, 300, 100)) {
-				bctSettingsLoad(true);
-				defaultExit();
-			}
-			if (MouseIn(1300, 650, 300, 100)) {
-				defaultExit();
-			}
-		}
-		function PreferenceSubscreenResetExit() {
-			defaultExit();
 			return true;
 		}
 
-		function PreferenceSubscreenBCTSettingsClick() {
+		function bctSettingsResize() {
+			const screen = ElementWrap(BCT_SETTINGS_SCREEN);
+			if (!screen) return;
+			ElementPositionFixed(BCT_SETTINGS_SCREEN, 50, 70, 1900, 870);
+			screen.style.pointerEvents = "none";
+			ElementWrap(`${BCT_SETTINGS_SCREEN}-header`)?.style.setProperty("pointer-events", "auto");
+			ElementWrap(`${BCT_SETTINGS_SCREEN}-hgroup`)?.style.setProperty("pointer-events", "auto");
+			const mainContainer = screen.querySelector(".screen-main-container");
+			if (mainContainer instanceof HTMLElement) mainContainer.style.pointerEvents = "none";
+			const offset = `${ElementCanvasScaledWidth(450)}px`;
+			const main = ElementWrap(`${BCT_SETTINGS_SCREEN}-main`);
+			if (main) {
+				// Pad instead of margin so a tooltip can draw over the character preview. The preview is on the canvas; margin clipped the popup at the panel edge.
+				main.style.pointerEvents = "none";
+				main.style.marginLeft = "";
+				main.style.paddingLeft = `calc(${offset} + var(--scrollbar-gutter))`;
+			}
+			ElementWrap("bct-settings-footer")?.style.setProperty("margin-left", offset);
+		}
 
-			// Exit button
-			if (MouseIn(1815, 75, 90, 90)) PreferenceSubscreenBCTSettingsExit();
-			if (MouseIn(1450, 650, 400, 90)) window.open(`${BCT_REPO}/blob/main/extension/Changelog.md`, "_blank");
-			if (MouseIn(1450, 755, 400, 90)) window.open(`${BCT_REPO}/blob/beta/extension/Changelog.md`, "_blank");
-			if (MouseIn(1500, 860, 300, 90)) resetSettings();
-			// Open the selected subscreen
-			for (let A = 0; A < bctSettingsCategories.length; A++){
-				if (MouseIn(500 + 500 * Math.floor(A / 7), 160 + 110 * (A % 7), 400, 90)) {
-					if (typeof window["PreferenceSubscreen" + bctSettingsCategories[A] + "Load"] === "function")
-					CommonDynamicFunction("PreferenceSubscreen" + bctSettingsCategories[A] + "Load()");
-					PreferenceExtensionsCurrent = {
-						Identifier: bctSettingsCategories[A],
-						ButtonText: bctSettingCategoryLabels[bctSettingsCategories[A]],
-						click: () => CommonCallFunctionByName(`PreferenceSubscreen${bctSettingsCategories[A]}Click`),
-						run: () => CommonCallFunctionByName(`PreferenceSubscreen${bctSettingsCategories[A]}Run`),
-						exit: () => CommonCallFunctionByName(`PreferenceSubscreen${bctSettingsCategories[A]}Exit`),
-						load: () => CommonCallFunctionByName(`PreferenceSubscreen${bctSettingsCategories[A]}Load`),
-					}
-					BCTPreferenceSubscreen = bctSettingsCategories[A];
+		function bctSettingsMainUnload() {
+			bctReleaseTailPreview(tailPreviewMain);
+			bctReleaseTailPreview(tailPreviewSecondary);
+			tailPreviewMain = undefined;
+			tailPreviewSecondary = undefined;
+			ElementRemove(BCT_SETTINGS_SCREEN);
+		}
 
-					PreferencePageCurrent = 1;
-					break;
-				}
+		function bctSettingsExit(){
+			PreferenceMessage = "";
+			BCTPreferenceSubscreen = "BCTSettings";
+			bctSettingsMainLoad();
+		}
+
+		/**
+		 * @returns {BCTSettingsPage | null}
+		 */
+		function bctCurrentPage() {
+			if (BCTPreferenceSubscreen === "BCTSettings" || BCTPreferenceSubscreen === "") return null;
+			return bctPages[BCTPreferenceSubscreen] ?? null;
+		}
+
+		function bctSettingsMainLoad() {
+			BCTPreferenceSubscreen = "BCTSettings";
+			const buttons = bctSettingsCategories.map((name) => ElementButton.Create(`bct-open-${name}`, () => {
+				bctPages[name]?.load();
+			}, {
+				label: bctSettingCategoryLabels[name],
+				image: "Icons/Arcade.png",
+				labelPosition: "right",
+			}));
+			const tip = ElementCreate({
+				tag: "p",
+				attributes: { id: "bct-settings-tip" },
+				classList: ["bct-settings-tip"],
+			});
+			ElementRemove(BCT_SETTINGS_SCREEN);
+			const screen = ElementDOMScreen.getTemplate(BCT_SETTINGS_SCREEN, {
+				parent: document.body,
+				header: "BCTweaks",
+				hgroupInHeader: true,
+				// Menubar is right-to-left, so the first button sits at the screen's right edge.
+				menubarButtons: [
+					ElementButton.Create(`${BCT_SETTINGS_SCREEN}-exit`, () => {
+						CommonPromiseCatch(PreferenceSubscreenExit());
+					}, { image: "Icons/Exit.png", tooltip: "Exit" }),
+					ElementButton.Create("bct-open-reset", () => resetSettings(), {
+						image: "Icons/Reset.png",
+						tooltip: "Reset settings",
+					}),
+					ElementButton.Create("bct-open-changelog", () => {
+						window.open(`${BCT_REPO}/blob/main/extension/Changelog.md`, "_blank");
+					}, { image: "Icons/Changelog.png", tooltip: "Open Changelog on Github" }),
+					ElementButton.Create("bct-open-beta-changelog", () => {
+						window.open(`${BCT_REPO}/blob/beta/extension/Changelog.md`, "_blank");
+					}, { image: "Icons/Changelog.png", tooltip: "Open Beta Changelog on Github" }),
+				],
+				mainContent: [
+					ElementCreate({
+						tag: "div",
+						classList: ["preference-button-grid", "bct-settings-button-grid"],
+						children: buttons,
+					}),
+				],
+			});
+			screen.append(ElementCreate({
+				tag: "footer",
+				attributes: { id: "bct-settings-footer" },
+				classList: ["bct-settings-footer"],
+				children: [
+					tip,
+					{
+						tag: "span",
+						attributes: { id: "bct-settings-version" },
+						classList: ["bct-settings-version"],
+						children: [BCT_VERSION],
+					},
+				],
+			}));
+			bctSettingsResize();
+		}
+
+		function bctSettingsMainRun() {
+			DrawCharacter(Player, 50, 50, 0.9);
+			const page = bctCurrentPage();
+			if (page) {
+				page.run?.();
+				return;
+			}
+
+			const tip = ElementWrap("bct-settings-tip");
+			if (tip) {
+				tip.textContent = BCT_TIPS[Math.floor(((TimerGetTime() % 100000) / 100000) * BCT_TIPS.length)];
 			}
 		}
 
-		function PreferenceSubscreenBCTSettingsExit() {
+		function resetSettings() {
+			BCTPreferenceSubscreen = "Reset";
+			bctSettingsResetLoad();
+		}
+		function bctSettingsResetLoad() {
+			ElementRemove(BCT_SETTINGS_SCREEN);
+			ElementDOMScreen.getTemplate(BCT_SETTINGS_SCREEN, {
+				parent: document.body,
+				header: "Reset",
+				hgroupInHeader: true,
+				menubarButtons: [
+					ElementButton.Create(`${BCT_SETTINGS_SCREEN}-exit`, () => {
+						CommonPromiseCatch(PreferenceSubscreenExit());
+					}, { image: "Icons/Exit.png" }),
+				],
+				mainContent: [
+				ElementText.CreateNote("Reset all settings to defaults? This includes the best friends list."),
+				ElementButton.Create("bct-reset-cancel", () => bctSettingsExit(), { label: "Cancel", tooltip: "Cancel Reset" }),
+				ElementButton.Create("bct-reset-confirm", () => {
+					bctSettingsLoad(true);
+					bctSettingsExit();
+				}, { label: "Reset", tooltip: "Reset and Exit" }),
+			],
+			});
+			bctSettingsResize();
+		}
+
+		function bctSettingsMainExit() {
+			const page = bctCurrentPage();
+			if (page) {
+				page.exit();
+				// Still on the category page when validation failed. Back on the hub otherwise.
+				return false;
+			}
 			bctSettingsSave();
 			BCTPreferenceSubscreen = "";
 			PreferenceMessage = "";
-			PreferenceSubscreenExtensionsClear();
 			return true;
-		};
+		}
 
-		window.PreferenceSubscreenBCTArousalLoad = function() {
+		function bctSettingsArousalLoad() {
 			BCTPreferenceSubscreen = "BCTArousal";
-			addMenuInput(200, "Arousal Progress Multiplier:", "arousalProgressMultiplier", "InputArousalProgressMultiplier",
-			"Sets a multiplier for the arousal progress. E.g. if an activity would normally result in a progress of 10%, " +
-			"with a multiplier of 0.5 it only results in a progress of 5%. BC limits the progress for one action at 25%."
-			);
-			addMenuInput(200, "Orgasm Progress Multiplier:", "orgasmProgressMultiplier", "InputOrgasmProgressMultiplier",
-			"Sets a multiplier for the orgasm progress. E.g. if an activity would normally result in a progress of 10%, " +
-			"with a multiplier of 0.5 it only results in a progress of 5%. BC limits the progress for one action at 25%."
-			);
-			addMenuInput(200, "Arousal Decay Multiplier:", "arousalDecayMultiplier", "InputArousalDecayMultiplier",
-			"Sets a multiplier for the arousal decay. Normally arousal progress decays by 1% every 12 seconds. With a multiplier of " +
-			"0.5 it only decays by 0.5% every 12 seconds."
-			);
-			addMenuInput(200, "Orgasm Decay Multiplier:", "orgasmDecayMultiplier", "InputOrgasmDecayMultiplier",
-			"Sets a multiplier for the orgasm decay. Normally orgasm progress decays by 1% every 12 seconds. With a multiplier of " +
-			"0.5 it only decays by 0.5% every 12 seconds."
-			);
-			addMenuCheckbox(64, 64, "Split Arousal Bar:", "splitOrgasmArousal",
-			"Splits the normal BC arousal bar into two separate bars. The red one is the orgasm bar which only gets filled by actions " +
-			"on areas you have set in BC as \"This zone can give you an orgasm\". This bar can be seen by everyone, also those without " +
-			"the addon and is the one that affects the game (e.g. speech). The pink one is the arousal bar which is basically the same " +
-			"as the normal BC one, but cant make you orgasm."
-			);
-			addMenuCheckbox(64, 64, "Arousal Affects Orgasm Progress:", "arousalAffectsOrgasmProgress",
-			"Let your arousal affect the orgasm progress speed. With this option enabled at 0% arousal the orgasm progress gets " +
-			"a 0.5x multiplier, at 50% a 1x multiplier and at 100% a 2x multiplier.",
-			"!Player.BCT.bctSettings.splitOrgasmArousal"
-			);
-			addMenuBackNext(250, 60, "Arousal Bar Location:", "arousalbarLocation", ["Bottom", "Right"],
-			"Position the arousal bar either bottom of the orgasm bar or to the right of the character."
-			);
-			addMenuCheckbox(64, 64, "Arousal Affects Erection:", "arousalAffectsErection",
-			"Let your arousal affect the state of your erection.",
-			"!Player.HasPenis()"
-			);
-			addMenuInput(200, "Erection Threshold:", "automaticErectionThreshold", "InputAutomaticErectionThreshold",
-			"Set the threshold when your penis should get erect (in %)."
-			);
+			ElementRemove(BCT_SETTINGS_SCREEN);
+			ElementDOMScreen.getTemplate(BCT_SETTINGS_SCREEN, {
+				parent: document.body,
+				header: "Arousal",
+				hgroupInHeader: true,
+				menubarButtons: [
+					ElementButton.Create(`${BCT_SETTINGS_SCREEN}-exit`, () => {
+						CommonPromiseCatch(PreferenceSubscreenExit());
+					}, { image: "Icons/Exit.png" }),
+				],
+				mainContent: [
+				bctInput("InputArousalProgressMultiplier", "Arousal Progress Multiplier:",
+					"Sets a multiplier for the arousal progress. E.g. if an activity would normally result in a progress of 10%, with a multiplier of 0.5 it only results in a progress of 5%. BC limits the progress for one action at 25%.",
+					String(Player.BCT.bctSettings.arousalProgressMultiplier),
+					{ type: "number", setting: "arousalProgressMultiplier", min: 0 }),
+				bctInput("InputOrgasmProgressMultiplier", "Orgasm Progress Multiplier:",
+					"Sets a multiplier for the orgasm progress. E.g. if an activity would normally result in a progress of 10%, with a multiplier of 0.5 it only results in a progress of 5%. BC limits the progress for one action at 25%.",
+					String(Player.BCT.bctSettings.orgasmProgressMultiplier),
+					{ type: "number", setting: "orgasmProgressMultiplier", min: 0 }),
+				bctInput("InputArousalDecayMultiplier", "Arousal Decay Multiplier:",
+					"Sets a multiplier for the arousal decay. Normally arousal progress decays by 1% every 12 seconds. With a multiplier of 0.5 it only decays by 0.5% every 12 seconds.",
+					String(Player.BCT.bctSettings.arousalDecayMultiplier),
+					{ type: "number", setting: "arousalDecayMultiplier", min: 0 }),
+				bctInput("InputOrgasmDecayMultiplier", "Orgasm Decay Multiplier:",
+					"Sets a multiplier for the orgasm decay. Normally orgasm progress decays by 1% every 12 seconds. With a multiplier of 0.5 it only decays by 0.5% every 12 seconds.",
+					String(Player.BCT.bctSettings.orgasmDecayMultiplier),
+					{ type: "number", setting: "orgasmDecayMultiplier", min: 0 }),
+				bctCheckbox("bct-split-arousal", "Split Arousal Bar", "splitOrgasmArousal",
+					"Splits the normal BC arousal bar into two separate bars. The red one is the orgasm bar which only gets filled by actions on areas you have set in BC as \"This zone can give you an orgasm\". This bar can be seen by everyone, also those without the addon and is the one that affects the game (e.g. speech). The pink one is the arousal bar which is basically the same as the normal BC one, but cant make you orgasm.",
+					false,
+					function () {
+						const other = ElementWrap("bct-arousal-affects-orgasm");
+						if (other instanceof HTMLInputElement) other.disabled = !this.checked;
+					},
+				),
+				bctCheckbox("bct-arousal-affects-orgasm", "Arousal Affects Orgasm Progress", "arousalAffectsOrgasmProgress",
+					"Let your arousal affect the orgasm progress speed. With this option enabled at 0% arousal the orgasm progress gets a 0.5x multiplier, at 50% a 1x multiplier and at 100% a 2x multiplier.",
+					!Player.BCT.bctSettings.splitOrgasmArousal,
+				),
+				ElementDropdown.CreateLabelled("bct-arousal-bar-location", ["Bottom", "Right"].map((value) => ({
+					attributes: {
+						value,
+						label: value,
+						selected: value === Player.BCT.bctSettings.arousalbarLocation,
+					},
+				})), "Arousal Bar Location:", function (ev) {
+					ev.preventDefault();
+					Player.BCT.bctSettings.arousalbarLocation = /** @type {"Bottom" | "Right"} */ (this.value);
+				}, null, {
+					container: {
+						classList: ["preference-settings-dropdown"],
+						children: [ElementText.CreateHint("bct-arousal-bar-location-hint", "Position the arousal bar either bottom of the orgasm bar or to the right of the character.", "left")],
+					},
+				}),
+				bctCheckbox("bct-arousal-affects-erection", "Arousal Affects Erection", "arousalAffectsErection",
+					"Let your arousal affect the state of your erection.",
+					!Player.HasPenis(),
+				),
+				bctInput("InputAutomaticErectionThreshold", "Erection Threshold:",
+					"Set the threshold when your penis should get erect (in %).",
+					String(Player.BCT.bctSettings.automaticErectionThreshold),
+					{ type: "number", setting: "automaticErectionThreshold", integer: true, min: 0, max: 100 }),
+			],
+			});
+			ElementWrap(`${BCT_SETTINGS_SCREEN}-main`)?.classList.add("preference-settings-grid", "preference-settings-aligned-grid");
+			bctSettingsResize();
 		}
 
-		window.PreferenceSubscreenBCTArousalRun = function () {
-			drawMenuElements();
-		}
-
-		window.PreferenceSubscreenBCTArousalClick = function () {
-			handleMenuClicks();
-		}
-
-		window.PreferenceSubscreenBCTArousalExit = function () {
-			if(CommonIsNumeric(ElementValue("InputArousalProgressMultiplier"))
-				&& CommonIsNumeric(ElementValue("InputOrgasmProgressMultiplier"))
-				&& CommonIsNumeric(ElementValue("InputArousalDecayMultiplier"))
-				&& CommonIsNumeric(ElementValue("InputAutomaticErectionThreshold"))
-				&& CommonIsNumeric(ElementValue("InputOrgasmDecayMultiplier"))){
-				Player.BCT.bctSettings.arousalProgressMultiplier = Number(ElementValue("InputArousalProgressMultiplier"));
-				Player.BCT.bctSettings.orgasmProgressMultiplier = Number(ElementValue("InputOrgasmProgressMultiplier"));
-				Player.BCT.bctSettings.arousalDecayMultiplier = Number(ElementValue("InputArousalDecayMultiplier"));
-				Player.BCT.bctSettings.automaticErectionThreshold = Number(ElementValue("InputAutomaticErectionThreshold"));
-				Player.BCT.bctSettings.orgasmDecayMultiplier = Number(ElementValue("InputOrgasmDecayMultiplier"));
-				ElementRemove("InputArousalProgressMultiplier");
-				ElementRemove("InputOrgasmProgressMultiplier");
-				ElementRemove("InputArousalDecayMultiplier");
-				ElementRemove("InputAutomaticErectionThreshold");
-				ElementRemove("InputOrgasmDecayMultiplier");
-				defaultExit();
-			}
-			else PreferenceMessage = "Put a valid number"
+		function bctSettingsArousalExit() {
+			if (bctCommitInputs()) bctSettingsExit();
 
 			// Unzoom all arousal bars on changing to setting the arousal bar to "Bottom", to prevent both bars being zoomed
 			// and thus none of the bars being shown
@@ -1038,149 +1022,222 @@
 					if(char.BCT?.splitOrgasmArousal?.arousalZoom) char.BCT.splitOrgasmArousal.arousalZoom = false;
 				}
 			}
-		};
+		}
 
+		/** @type {Character | undefined} */
 		let tailPreviewMain;
+		/** @type {Character | undefined} */
 		let tailPreviewSecondary;
 
-		window.PreferenceSubscreenBCTTailwagLoad = function () {
-			BCTPreferenceSubscreen = "BCTTailwag";
-			addMenuCheckbox(64, 64, "Enable Tail Wagging:", "tailWaggingEnable",
-			"Enables tail wagging upon sending emotes like \"*wags her tail\" or \"*'s tail is wagging\"."
-			);
-			addMenuButton(150, 64, "Update Main Tail:", "Update", function(){
-				if(!InventoryGet(Player,"TailStraps")){
-					PreferenceMessage = "No Tail Equipped";
-				}
-				else{
-					PreferenceMessage = "Main Tail updated";
-					Player.BCT.bctSettings.tailWaggingTailOneName = InventoryGet(Player,"TailStraps").Asset.Name;
-					Player.BCT.bctSettings.tailWaggingTailOneColor = InventoryGet(Player,"TailStraps").Color;
-					InventoryWear(tailPreviewMain, Player.BCT.bctSettings.tailWaggingTailOneName, "TailStraps", Player.BCT.bctSettings.tailWaggingTailOneColor);
-					CharacterRefresh(tailPreviewMain);
-				}
-			},
-			"Updates the tail that is gonna stay after wagging to the currently worn one."
-			);
-			addMenuButton(150, 64, "Update Secondary Tail:", "Update", function(){
-				if(!InventoryGet(Player,"TailStraps")){
-					PreferenceMessage = "No Tail Equipped";
-				}
-				else{
-					PreferenceMessage = "Secondary Tail updated";
-					Player.BCT.bctSettings.tailWaggingTailTwoName = InventoryGet(Player,"TailStraps").Asset.Name;
-					Player.BCT.bctSettings.tailWaggingTailTwoColor = InventoryGet(Player,"TailStraps").Color;
-					InventoryWear(tailPreviewSecondary, Player.BCT.bctSettings.tailWaggingTailTwoName, "TailStraps", Player.BCT.bctSettings.tailWaggingTailTwoColor);
-					CharacterRefresh(tailPreviewSecondary);
-				}
-			},
-			"Updates the temporary tail for wagging to the currently worn one."
-			);
-			addMenuInput(200, "Number Tail Wags:", "tailWaggingCount", "InputTailWaggingCount",
-			"The number of wags."
-			);
-			addMenuInput(200, "Tail Wagging Delay (in ms):", "tailWaggingDelay", "InputTailWaggingDelay",
-			"The delay in between switches between the two tails in ms."
-			);
+		/**
+		 * Drawing reads `BodyStyle.DrawOffset`. A simple character has no body, so wear one before the tail.
+		 * @param {Character} preview
+		 * @param {string} name
+		 * @param {ItemColor} color
+		 */
+		function bctWearTailPreview(preview, name, color) {
+			if (!InventoryGet(preview, "BodyStyle")) {
+				InventoryWear(preview, "Original", "BodyStyle", null, null, null, null, false);
+			}
+			if (name) {
+				InventoryWear(preview, name, "TailStraps", color, null, null, null, false);
+			}
+			CharacterRefresh(preview, false, false);
+		}
 
+		/**
+		 * @param {Character | undefined} preview
+		 */
+		function bctReleaseTailPreview(preview) {
+			if (preview) CharacterDelete(preview);
+		}
+
+		function bctSettingsTailwagLoad() {
+			BCTPreferenceSubscreen = "BCTTailwag";
 			// Tail previews
 			tailPreviewMain = CharacterLoadSimple(`TailPreviewMain-${Player.MemberNumber}`);
 			tailPreviewSecondary = CharacterLoadSimple(`TailPreviewSecondary-${Player.MemberNumber}`);
-			InventoryWear(tailPreviewMain, Player.BCT.bctSettings.tailWaggingTailOneName, "TailStraps", Player.BCT.bctSettings.tailWaggingTailOneColor);
-			InventoryWear(tailPreviewSecondary, Player.BCT.bctSettings.tailWaggingTailTwoName, "TailStraps", Player.BCT.bctSettings.tailWaggingTailTwoColor);
-			CharacterRefresh(tailPreviewMain);
-			CharacterRefresh(tailPreviewSecondary);
+			bctWearTailPreview(tailPreviewMain, Player.BCT.bctSettings.tailWaggingTailOneName, Player.BCT.bctSettings.tailWaggingTailOneColor);
+			bctWearTailPreview(tailPreviewSecondary, Player.BCT.bctSettings.tailWaggingTailTwoName, Player.BCT.bctSettings.tailWaggingTailTwoColor);
+
+			ElementRemove(BCT_SETTINGS_SCREEN);
+			ElementDOMScreen.getTemplate(BCT_SETTINGS_SCREEN, {
+				parent: document.body,
+				header: "Tail Wagging",
+				hgroupInHeader: true,
+				menubarButtons: [
+					ElementButton.Create(`${BCT_SETTINGS_SCREEN}-exit`, () => {
+						CommonPromiseCatch(PreferenceSubscreenExit());
+					}, { image: "Icons/Exit.png" }),
+				],
+				mainContent: [
+				bctCheckbox("bct-tail-enable", "Enable Tail Wagging", "tailWaggingEnable",
+					"Enables tail wagging upon sending emotes like \"*wags her tail\" or \"*'s tail is wagging\"."),
+				ElementCreate({
+					tag: "div",
+					classList: ["preference-labelled-input"],
+					children: [
+						{ tag: "span", children: ["Update Main Tail:"] },
+						ElementButton.Create("bct-tail-update-main", () => {
+							const worn = InventoryGet(Player, "TailStraps");
+							if (!worn || !tailPreviewMain) {
+								setStatus("No Tail Equipped");
+								return;
+							}
+							setStatus("Main Tail updated");
+							Player.BCT.bctSettings.tailWaggingTailOneName = worn.Asset.Name;
+							Player.BCT.bctSettings.tailWaggingTailOneColor = worn.Color;
+							bctWearTailPreview(tailPreviewMain, Player.BCT.bctSettings.tailWaggingTailOneName, Player.BCT.bctSettings.tailWaggingTailOneColor);
+						}, { label: "Update", tooltip: "Updates the tail that is gonna stay after wagging to the currently worn one." }),
+					],
+				}),
+				ElementCreate({
+					tag: "div",
+					classList: ["preference-labelled-input"],
+					children: [
+						{ tag: "span", children: ["Update Secondary Tail:"] },
+						ElementButton.Create("bct-tail-update-secondary", () => {
+							const worn = InventoryGet(Player, "TailStraps");
+							if (!worn || !tailPreviewSecondary) {
+								setStatus("No Tail Equipped");
+								return;
+							}
+							setStatus("Secondary Tail updated");
+							Player.BCT.bctSettings.tailWaggingTailTwoName = worn.Asset.Name;
+							Player.BCT.bctSettings.tailWaggingTailTwoColor = worn.Color;
+							bctWearTailPreview(tailPreviewSecondary, Player.BCT.bctSettings.tailWaggingTailTwoName, Player.BCT.bctSettings.tailWaggingTailTwoColor);
+						}, { label: "Update", tooltip: "Updates the temporary tail for wagging to the currently worn one." }),
+					],
+				}),
+				bctInput("InputTailWaggingCount", "Number Tail Wags:",
+					"The number of wags.",
+					String(Player.BCT.bctSettings.tailWaggingCount),
+					{ type: "number", setting: "tailWaggingCount", integer: true, min: 0 }),
+				bctInput("InputTailWaggingDelay", "Tail Wagging Delay (in ms):",
+					"The delay in between switches between the two tails in ms.",
+					String(Player.BCT.bctSettings.tailWaggingDelay),
+					{ type: "number", setting: "tailWaggingDelay", integer: true, min: 0 }),
+			],
+			});
+			ElementWrap(`${BCT_SETTINGS_SCREEN}-main`)?.classList.add("preference-settings-grid", "preference-settings-aligned-grid");
+			bctSettingsResize();
 		}
 
-		window.PreferenceSubscreenBCTTailwagRun = function () {
-			drawMenuElements();
-			MainCanvas.textAlign = "center";
-			DrawTextWrapGood("Main Tail:", 550, 750, 100, 80, BCT_API.HintForeColor);
-			DrawCharacter(tailPreviewMain, 600, 600, 0.5, false);
-			DrawTextWrapGood("Secondary Tail:", 1000, 750, 200, 80, BCT_API.HintForeColor);
-			DrawCharacter(tailPreviewSecondary, 1100, 600, 0.5, false);
+		function bctSettingsTailwagRun() {
+			if (tailPreviewMain) DrawCharacter(tailPreviewMain, 600, 600, 0.5, false);
+			if (tailPreviewSecondary) DrawCharacter(tailPreviewSecondary, 1100, 600, 0.5, false);
+			DrawText("Main Tail:", 650, 580, BCT_API.HintForeColor);
+			DrawText("Secondary Tail:", 1200, 580, BCT_API.HintForeColor);
 		}
 
-		window.PreferenceSubscreenBCTTailwagClick = function () {
-			handleMenuClicks();
+		function bctSettingsTailwagExit() {
+			if (!bctCommitInputs()) return;
+			bctReleaseTailPreview(tailPreviewMain);
+			bctReleaseTailPreview(tailPreviewSecondary);
+			tailPreviewMain = undefined;
+			tailPreviewSecondary = undefined;
+			bctSettingsExit();
 		}
 
-		window.PreferenceSubscreenBCTTailwagExit = function () {
-			if(CommonIsNumeric(ElementValue("InputTailWaggingCount"))
-				&& CommonIsNumeric(ElementValue("InputTailWaggingDelay"))){
-				Player.BCT.bctSettings.tailWaggingCount = parseInt(ElementValue("InputTailWaggingCount"));
-				Player.BCT.bctSettings.tailWaggingDelay = parseInt(ElementValue("InputTailWaggingDelay"));
-				ElementRemove("InputTailWaggingCount");
-				ElementRemove("InputTailWaggingDelay");
-				defaultExit();
-			}
-			else PreferenceMessage = "Put a valid number"
-		};
-
-		window.PreferenceSubscreenBCTTweaksLoad = function () {
+		function bctSettingsTweaksLoad() {
 			BCTPreferenceSubscreen = "BCTTweaks";
-			addMenuCheckbox(64, 64, "Show BCT Icon on hover: ", "bctIconOnlyShowOnHover",
-			"BCTweaks overlay icon (the ones that show above a character in chatroom) would only show when the mouse hovers above the character. Otherwise it will be hidden."
-			);
-			addMenuCheckbox(64, 64, "Show Base BC Icon on hover: ", "allIconOnlyShowOnHover",
-			"Base BC's overlay icons would only show when the mouse hovers above the character. Otherwise it will be hidden. Reduces the icon clutter without losing functionality."
-			);
-			addMenuCheckbox(64, 64, "Show Changelog on Update: ", "showChangelog",
-			"Show the newest changes in your chat the first time you join a room after an update. You can always show them by typing /bctweaks-changelog"
-			);
-			addMenuCheckbox(64, 64, "Enable Friendlist Slots: ", "friendlistSlotsEnabled",
-			`Enable showing free/max slots for rooms on your friendlist and makes the space for the roomname bigger`
-			);
-
+			ElementRemove(BCT_SETTINGS_SCREEN);
+			ElementDOMScreen.getTemplate(BCT_SETTINGS_SCREEN, {
+				parent: document.body,
+				header: "Tweaks",
+				hgroupInHeader: true,
+				menubarButtons: [
+					ElementButton.Create(`${BCT_SETTINGS_SCREEN}-exit`, () => {
+						CommonPromiseCatch(PreferenceSubscreenExit());
+					}, { image: "Icons/Exit.png" }),
+				],
+				mainContent: [
+				bctCheckbox("bct-icon-hover", "Show BCT Icon on hover", "bctIconOnlyShowOnHover",
+					"BCTweaks overlay icon (the ones that show above a character in chatroom) would only show when the mouse hovers above the character. Otherwise it will be hidden."),
+				bctCheckbox("bct-bc-icon-hover", "Show Base BC Icon on hover", "allIconOnlyShowOnHover",
+					"Base BC's overlay icons would only show when the mouse hovers above the character. Otherwise it will be hidden. Reduces the icon clutter without losing functionality."),
+				bctCheckbox("bct-show-changelog", "Show Changelog on Update", "showChangelog",
+					"Show the newest changes in your chat the first time you join a room after an update. You can always show them by typing /bctweaks-changelog"),
+				bctCheckbox("bct-friendlist-slots", "Enable Friendlist Slots", "friendlistSlotsEnabled",
+					"Enable showing free/max slots for rooms on your friendlist and makes the space for the roomname bigger"),
+			],
+			});
+			ElementWrap(`${BCT_SETTINGS_SCREEN}-main`)?.classList.add("preference-settings-grid", "preference-settings-aligned-grid");
+			bctSettingsResize();
 		}
 
-		window.PreferenceSubscreenBCTTweaksRun = function () {
-			drawMenuElements();
-		}
-
-		window.PreferenceSubscreenBCTTweaksClick = function () {
-			handleMenuClicks();
-		}
-
-		window.PreferenceSubscreenBCTTweaksExit = function () {
-			defaultExit();
-		};
-
-		window.PreferenceSubscreenBCTBestFriendsLoad = function () {
+		function bctSettingsBestFriendsLoad() {
 			BCTPreferenceSubscreen = "BCTBestFriends";
-			addMenuCheckbox(64,64,"Enable Best Friends Feature:","bestFriendsEnabled",
-			`This feature allows you to add someone as a "Best Friend".
-There will be a new option in the "Manage your Relationship" section to add someone as a best friend.
-Lovers can't be added as best friends and only friends can be added.
-For example they are sorted between lovers and normal friends in the online friends list.
-They can be deleted in Friend List by hovering over "Best Friend" and clicking on delete.`
-			);
-			addMenuCheckbox(64,64,"Enable Room Name Share:","bestFriendsRoomShare",
-			`Share your private room names with best friends. This works similar to how lovers' and submissives' rooms show up.`,
-			"!Player.BCT.bctSettings.bestFriendsEnabled"
-			);
-			addMenuCheckbox(64,64,"Convert HS to BF Lock:","hsToBFLockconvert",
-			`Converts any High-Security Padlock added by a best friend to Best Friend Padlock.`,
-			"!Player.BCT.bctSettings.bestFriendsEnabled"
-			);
-			addMenuInput(300, "Show Room Name directly to:", "miscShareRoomList", "InputMiscShareRoomList",
-			`Show these users your private room without adding them as Best Friend (You need to have Room Share Enabled).
-Input should be comma separated Member IDs. (Maximum 30 members)`
-			);
-			addMenuBackNext(250, 60, "BF Lock Permission", BF_LOCK_NAME, ["Normal", "Limited", "Blocked", "Fav"],
-			"Use this instead of regular item permissions."
-			);
-			addMenuBackNext(250, 60, "BF Timer Lock Permission", BF_TIMER_LOCK_NAME, ["Normal", "Limited", "Blocked", "Fav"],
-			"Use this instead of regular item permissions."
-			);
+			const shareList = Player.BCT.bctSettings.miscShareRoomList ?? [];
+			const lockOptions = ["Normal", "Limited", "Blocked", "Fav"];
+			ElementRemove(BCT_SETTINGS_SCREEN);
+			ElementDOMScreen.getTemplate(BCT_SETTINGS_SCREEN, {
+				parent: document.body,
+				header: "Best Friends",
+				hgroupInHeader: true,
+				menubarButtons: [
+					ElementButton.Create(`${BCT_SETTINGS_SCREEN}-exit`, () => {
+						CommonPromiseCatch(PreferenceSubscreenExit());
+					}, { image: "Icons/Exit.png" }),
+				],
+				mainContent: [
+				bctCheckbox("bct-bf-enable", "Enable Best Friends Feature", "bestFriendsEnabled",
+					"This feature allows you to add someone as a \"Best Friend\". There will be a new option in the \"Manage your Relationship\" section to add someone as a best friend. Lovers can't be added as best friends and only friends can be added. For example they are sorted between lovers and normal friends in the online friends list. They can be deleted in Friend List by hovering over \"Best Friend\" and clicking on delete.",
+					false,
+					function () {
+						for (const id of ["bct-bf-share", "bct-bf-convert"]) {
+							const input = ElementWrap(id);
+							if (input instanceof HTMLInputElement) input.disabled = !this.checked;
+						}
+					},
+				),
+				bctCheckbox("bct-bf-share", "Enable Room Name Share", "bestFriendsRoomShare",
+					"Share your private room names with best friends. This works similar to how lovers' and submissives' rooms show up.",
+					!Player.BCT.bctSettings.bestFriendsEnabled,
+				),
+				bctCheckbox("bct-bf-convert", "Convert HS to BF Lock", "hsToBFLockconvert",
+					"Converts any High-Security Padlock added by a best friend to Best Friend Padlock.",
+					!Player.BCT.bctSettings.bestFriendsEnabled,
+				),
+				bctInput("InputMiscShareRoomList", "Show Room Name directly to:",
+					"Show these users your private room without adding them as Best Friend (You need to have Room Share Enabled). Input should be comma separated Member IDs. (Maximum 30 members)",
+					shareList.join(",")),
+				ElementDropdown.CreateLabelled("bct-bf-lock-perm", lockOptions.map((value) => ({
+					attributes: {
+						value,
+						label: value,
+						selected: value === (Player.BCT.bctSettings.ItemPerm[BF_LOCK_NAME] ?? "Normal"),
+					},
+				})), "BF Lock Permission", function (ev) {
+					ev.preventDefault();
+					Player.BCT.bctSettings.ItemPerm[BF_LOCK_NAME] = this.value;
+				}, null, {
+					container: {
+						classList: ["preference-settings-dropdown"],
+						children: [ElementText.CreateHint("bct-bf-lock-perm-hint", "Use this instead of regular item permissions.", "left")],
+					},
+				}),
+				ElementDropdown.CreateLabelled("bct-bf-timer-lock-perm", lockOptions.map((value) => ({
+					attributes: {
+						value,
+						label: value,
+						selected: value === (Player.BCT.bctSettings.ItemPerm[BF_TIMER_LOCK_NAME] ?? "Normal"),
+					},
+				})), "BF Timer Lock Permission", function (ev) {
+					ev.preventDefault();
+					Player.BCT.bctSettings.ItemPerm[BF_TIMER_LOCK_NAME] = this.value;
+				}, null, {
+					container: {
+						classList: ["preference-settings-dropdown"],
+						children: [ElementText.CreateHint("bct-bf-timer-lock-perm-hint", "Use this instead of regular item permissions.", "left")],
+					},
+				}),
+			],
+			});
+			ElementWrap(`${BCT_SETTINGS_SCREEN}-main`)?.classList.add("preference-settings-grid", "preference-settings-aligned-grid");
+			bctSettingsResize();
 		}
-		window.PreferenceSubscreenBCTBestFriendsRun = function () {
-			drawMenuElements();
-		}
-		window.PreferenceSubscreenBCTBestFriendsClick = function () {
-			handleMenuClicks();
-		}
-		window.PreferenceSubscreenBCTBestFriendsExit = function () {
+		function bctSettingsBestFriendsExit() {
 			//Filter for item permissions of locks
 			FilterItemPermissions();
 			//Add perms
@@ -1190,46 +1247,70 @@ Input should be comma separated Member IDs. (Maximum 30 members)`
 					SendBeep(friend,BCT_BEEP,BCT_BEEP_DELETE_SHARED,true);
 				}
 			}
-			let ShareList = ElementValue("InputMiscShareRoomList").split(",");
-			/**
-			 * @param {string} ele
-			 */
-			let memberCheck = (ele) => {
-				if (CommonIsNumeric(ele) && Number.isInteger(parseFloat(ele))) return true;
-			}
-			if (ElementValue("InputMiscShareRoomList") === "") {
+			const raw = ElementValue("InputMiscShareRoomList");
+			const input = ElementWrap("InputMiscShareRoomList");
+			if (raw === "") {
+				if (input instanceof HTMLInputElement) input.setCustomValidity("");
 				Player.BCT.bctSettings.miscShareRoomList = [];
-				ElementRemove("InputMiscShareRoomList");
-				defaultExit();
+				bctSettingsExit();
+				return;
 			}
-			else if (ShareList.length <= 30 && ShareList.every(memberCheck)) {
-				Player.BCT.bctSettings.miscShareRoomList = [...new Set(ShareList.map((ele) => {return parseInt(ele);}))];
-				ElementRemove("InputMiscShareRoomList");
-				defaultExit();
+			const shareList = raw.split(",");
+			/** @type {string[]} */
+			const errors = [];
+			if (shareList.length > 30) errors.push(`limited to 30 members (${shareList.length} given)`);
+			const invalid = shareList.filter((ele) => !(CommonIsNumeric(ele) && Number.isInteger(parseFloat(ele))));
+			if (invalid.length) errors.push(`invalid IDs: ${invalid.map((ele) => ele || "(blank)").join(", ")}`);
+			if (errors.length) {
+				const message = `Member ID list: ${errors.join("; ")}`;
+				if (input instanceof HTMLInputElement) {
+					input.setCustomValidity(message);
+					input.reportValidity();
+				}
+				setStatus(message);
+				return;
 			}
-			else PreferenceMessage = "Member ID List is invalid";
-		};
-
-		function keyHandler(e) {
-			if (e.key === "Escape" && !!BCTPreferenceSubscreen && BCTPreferenceSubscreen !== "BCTSettings" ) {
-				CommonCallFunctionByName(`PreferenceSubscreen${BCTPreferenceSubscreen}Exit`);
-				e.stopPropagation();
-				e.preventDefault();
-			}
+			if (input instanceof HTMLInputElement) input.setCustomValidity("");
+			Player.BCT.bctSettings.miscShareRoomList = [...new Set(shareList.map((ele) => parseInt(ele, 10)))];
+			bctSettingsExit();
 		}
 
-		document.addEventListener("keydown", keyHandler, true);
-		document.addEventListener("keypress", keyHandler, true);
+		/** @type {Record<string, BCTSettingsPage>} */
+		const bctPages = {
+			BCTArousal: {
+				load: bctSettingsArousalLoad,
+				exit: bctSettingsArousalExit,
+			},
+			BCTTailwag: {
+				load: bctSettingsTailwagLoad,
+				run: bctSettingsTailwagRun,
+				exit: bctSettingsTailwagExit,
+			},
+			BCTTweaks: {
+				load: bctSettingsTweaksLoad,
+				exit: bctSettingsExit,
+			},
+			BCTBestFriends: {
+				load: bctSettingsBestFriendsLoad,
+				exit: bctSettingsBestFriendsExit,
+			},
+			Reset: {
+				load: bctSettingsResetLoad,
+				exit: bctSettingsExit,
+			},
+		};
 
 		PreferenceRegisterExtensionSetting(
 			{
 				Identifier: "BCTSettings",
 				ButtonText: "BCTweaks Settings",
 				Image: IMAGES.LOGO,
-				click: PreferenceSubscreenBCTSettingsClick,
-				run: PreferenceSubscreenBCTSettingsRun,
-				exit: PreferenceSubscreenBCTSettingsExit,
-				load: PreferenceSubscreenBCTSettingsLoad,
+				click() {},
+				run: bctSettingsMainRun,
+				exit: bctSettingsMainExit,
+				load: bctSettingsMainLoad,
+				resize: bctSettingsResize,
+				unload: bctSettingsMainUnload,
 			});
 	}
 
