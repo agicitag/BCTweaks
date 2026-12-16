@@ -1915,25 +1915,50 @@ Input should be comma separated Member IDs. (Maximum 30 members)`
 		moneyInTransaction.splice(remIdx,1);
 		bctChatNotify(`${SenderName} accepted the offered money ${Amount}$.`);
 	}
-	function htmlToElement(html) {
-		var template = document.createElement('template');
-		html = html.trim();
-		template.innerHTML = html;
-		return template.content.firstChild;
-	}
 	//Show a button on screen to accept or reject money from sender
 	function MoneyAcceptorDeclineButton(Sender, Amount) {
 		//on accept or decline pressed
 		const SenderDet = ChatRoomCharacter.find((a) => a.MemberNumber === Sender);
 		if(!SenderDet) return;
+		// Hidden chat messages are not validated by the server. Only show a prompt for a real amount.
+		if (typeof Amount !== "number" || !Number.isInteger(Amount) || Amount < 0) return;
 		const SenderName = CharacterNickname(SenderDet);
-		const moneySendDiv = `<div id="moneysend" class="ChatMessage ChatMessageChat" data-time="${ChatRoomCurrentTime()}" data-sender="${Sender}" style="background: ${BCT_CHAT_BACKGROUND_COLOR};"><span class="ChatMessageName" style="color:${SenderDet.LabelColor};">${SenderName} is sending you ${Amount}$: </span><button id="moneyaccept-${Sender}-${MoneySendCount}" class="ChatMessageName" style="color:#572844;background-color: lightgreen;margin-left: 5px;font-size: inherit;"> Accept </button><button id="moneydecline-${Sender}-${MoneySendCount}" class="ChatMessageName" style="color:#572844;background-color: red;margin-left: 5px;font-size: inherit;"> Decline </button></div>`
-		const div = htmlToElement(moneySendDiv);
+		const sentNum = MoneySendCount;
+
+		const div = document.createElement("div");
+		div.id = "moneysend";
+		div.className = "ChatMessage ChatMessageChat";
+		div.setAttribute("data-time", ChatRoomCurrentTime());
+		div.setAttribute("data-sender", String(Sender));
+		div.style.background = BCT_CHAT_BACKGROUND_COLOR;
+
+		const name = document.createElement("span");
+		name.className = "ChatMessageName";
+		name.style.color = SenderDet.LabelColor;
+		name.textContent = `${SenderName} is sending you ${Amount}$:`;
+
+		const accbtn = document.createElement("button");
+		accbtn.id = `moneyaccept-${Sender}-${sentNum}`;
+		accbtn.className = "ChatMessageName";
+		accbtn.style.color = "#572844";
+		accbtn.style.backgroundColor = "lightgreen";
+		accbtn.style.marginLeft = "5px";
+		accbtn.style.fontSize = "inherit";
+		accbtn.textContent = " Accept ";
+		accbtn.addEventListener("click", () => SendMoneyAcceptAck(Sender, sentNum, Amount, true));
+
+		const decbtn = document.createElement("button");
+		decbtn.id = `moneydecline-${Sender}-${sentNum}`;
+		decbtn.className = "ChatMessageName";
+		decbtn.style.color = "#572844";
+		decbtn.style.backgroundColor = "red";
+		decbtn.style.marginLeft = "5px";
+		decbtn.style.fontSize = "inherit";
+		decbtn.textContent = " Decline ";
+		decbtn.addEventListener("click", () => SendMoneyAcceptAck(Sender, sentNum, Amount, false));
+
+		div.append(name, accbtn, decbtn);
 		ChatRoomAppendChat(div);
-		const accbtn = document.getElementById(`moneyaccept-${Sender}-${MoneySendCount}`);
-		accbtn.addEventListener("click", (args => () => SendMoneyAcceptAck(...args))([Sender,MoneySendCount,Amount,true]));
-		const decbtn = document.getElementById(`moneydecline-${Sender}-${MoneySendCount}`);
-		decbtn.addEventListener("click", (args => () => SendMoneyAcceptAck(...args))([Sender,MoneySendCount,Amount,false]));
 		MoneySendCount += 1;
 	}
 	
