@@ -2758,40 +2758,32 @@
 	}
 	createBFlocks();
 
-	function convertHStoBF(C,item,group) {
+	/** Owner, lovers, and any extras. Member numbers must be >= 0; -1 is rejected. */
+	function bctMemberNumberListKeys(C, extra) {
+		/** @type {Set<number>} */
+		const keys = new Set();
+		const add = (value) => {
+			if (value == null || value === "") return;
+			const n = typeof value === "number" ? value : Number(value);
+			if (Number.isInteger(n) && n >= 0) keys.add(n);
+		};
+		if (C.Ownership) add(C.Ownership.MemberNumber);
+		for (const lover of C.Lovership ?? []) add(lover?.MemberNumber);
+		for (const value of extra ?? []) add(value);
+		return Array.from(keys).join(",");
+	}
+
+	function convertHStoBF(C, item, group, extraKeys) {
 		item.Property.Name = BF_LOCK_NAME;
 		item.Property.LockPickSeed = "8,3,5,10,4,2,6,7,1,9,0,11";
-		let listOwnerLovers = new Set();
-		if (C.Ownership && C.Ownership.MemberNumber != null) {
-			listOwnerLovers.add(C.Ownership.MemberNumber);
-		}
-		if(C.Lovership) {
-			for (let L = 0; L < C.Lovership.length; L++) {
-				const lover = C.Lovership[L];
-				if (lover.MemberNumber != null)
-				listOwnerLovers.add(C.Lovership[L].MemberNumber);
-			}
-		}
-		item.Property.MemberNumberListKeys = "-1," + Array.from(listOwnerLovers).join(",");
-		//+ (item.Property.LockMemberNumber) ? item.Property.LockMemberNumber : "";
+		item.Property.MemberNumberListKeys = bctMemberNumberListKeys(C, extraKeys);
 		ChatRoomCharacterItemUpdate(C,group);
 	}
 
 	function convertHStoBFTimer(C,item,group) {
 		item.Property.Name = BF_TIMER_LOCK_NAME;
 		item.Property.LockPickSeed = "8,3,5,10,4,2,6,7,1,9,0,11";
-		let listOwnerLovers = new Set();
-		if (C.Ownership && C.Ownership.MemberNumber != null) {
-			listOwnerLovers.add(C.Ownership.MemberNumber);
-		}
-		if(C.Lovership) {
-			for (let L = 0; L < C.Lovership.length; L++) {
-				const lover = C.Lovership[L];
-				if (lover.MemberNumber != null)
-				listOwnerLovers.add(C.Lovership[L].MemberNumber);
-			}
-		}
-		item.Property.MemberNumberListKeys = "-1," + Array.from(listOwnerLovers).join(",");
+		item.Property.MemberNumberListKeys = bctMemberNumberListKeys(C);
 		item.Property.MaxTime = bftimerlock.MaxTime;
 		// TimerInventoryRemoveSet(C, group, bftimerlock.RemoveTimer);
 		item.Property.RemovalTime = Math.round(CurrentTime + bftimerlock.RemovalTime * 1000);
@@ -2815,7 +2807,6 @@
 		let CharFocusGroup = undefined;
 		let LockType = undefined;
 		if((args[0].Asset.Name === BF_LOCK_NAME || args[0].Asset.Name === BF_TIMER_LOCK_NAME) && DialogMenuMode !== "permissions" && !InventoryBlockedOrLimited(C, ClickedLock)) {
-			// console.log("yes");
 			LockType = ClickedLock.Asset.Name;
 			CharFocusGroup = C.FocusGroup.Name
 			args[0].Asset = AssetGet(C.AssetFamily,"ItemMisc","HighSecurityPadlock");
@@ -3134,8 +3125,9 @@
 	//Add it again during reloads and ServerPlayerBlockItemsSync()
 	UpdateItemPermissions();
 
-	// Convert HighSec Lock to BF lock if the setting is true and your best friend is adding the lock
-
+	/**
+	 * Convert HighSec Lock to BF lock if the setting is true and your best friend is adding the lock
+	 */
 	async function ConvertToBFLockOnUpdateSet(data) {
 		if(Player.BCT.bctSettings.bestFriendsEnabled && Player.BCT.bctSettings.hsToBFLockconvert && data.Content === "ActionAddLock"
 		&& data.Dictionary.some((asset) => (asset.Tag === "TargetCharacter" && asset.MemberNumber === Player.MemberNumber))
@@ -3143,13 +3135,9 @@
 		&& Player.BCT.bctSettings.bestFriendsList.includes(data.Sender)) {
 			let reqAsset = data.Dictionary.find((asset) => asset.Tag === "PrevAsset");
 			await waitFor(() => InventoryGet(Player,reqAsset.GroupName).Property.LockedBy === "HighSecurityPadlock");
-			convertHStoBF(Player,InventoryGet(Player,reqAsset.GroupName),reqAsset.GroupName);
-			InventoryGet(Player,reqAsset.GroupName).Property.MemberNumberListKeys =
-			InventoryGet(Player,reqAsset.GroupName).Property.MemberNumberListKeys
-			+ Player.BCT.bctSettings.bestFriendsList.join(",");
-			ChatRoomCharacterItemUpdate(Player,reqAsset.GroupName);
+			convertHStoBF(Player, InventoryGet(Player, reqAsset.GroupName), reqAsset.GroupName, Player.BCT.bctSettings.bestFriendsList);
 		}
 	}
 
-	registerSocketListener("ChatRoomMessage",ConvertToBFLockOnUpdateSet);
+	registerSocketListener("ChatRoomMessage", ConvertToBFLockOnUpdateSet);
 })();
