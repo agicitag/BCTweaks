@@ -1,5 +1,30 @@
 # BCT Changelog
 
+## 0.7.1b
+### Changed:
+- Rebuilt the settings screens with BC's DOM API
+
+### Bugfixes:
+- Fixed the two locks after changes in item property serialization
+- Random activity effects are no longer intercepted, so arousal from them follows the game
+
+## 0.6.11
+### Bugfixes:
+- Fixed money transfers so the amount has to be a whole number and the accept prompt is plain text
+- Updated settings for controller removal
+- Updated icon hiding for the new icon state
+- Updated the character view overlay for R132
+
+## 0.6.10
+### Bugfixes:
+- Fixed Room slots for private rooms
+- Friend list room slots use the game's member count column
+- Updated room slots for the Room type column
+- Fixed the settings reset
+- Fixed the item permission dialog crash
+- Fixed arousal zone changes for R124
+- Fixed room slot checks when room data is missing
+
 ## 0.6.9
 ### Minor Change
 - Changed saved settings location
