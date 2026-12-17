@@ -2826,6 +2826,20 @@
 		}
 	})
 
+	// Name is not a stock property, so the bundle would drop it and a stock client would keep a normal HS lock.
+	modAPI.hookFunction("ItemPropertiesGetBundleProperties", 0, (args, next) => {
+		const result = next(args);
+		const name = args[0]?.Property?.Name;
+		if (name === BF_LOCK_NAME || name === BF_TIMER_LOCK_NAME) result.properties.add("Name");
+		return result;
+	});
+	modAPI.hookFunction("ItemPropertiesValidate", 0, (args, next) => {
+		const name = args[0]?.Name;
+		const result = next(args);
+		if ((name === BF_LOCK_NAME || name === BF_TIMER_LOCK_NAME) && result.value) result.value.Name = name;
+		return result;
+	});
+
 	modAPI.hookFunction("DrawImageResize",2, (args,next) => {
 		//args[0] is the path
 		if(args[0] === "Assets/Female3DCG/ItemMisc/Preview/"+BF_LOCK_NAME+".png") {
