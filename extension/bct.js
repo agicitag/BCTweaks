@@ -2727,7 +2727,7 @@
 	function bctTimerLocksRemove() {
 		for(let A of Player.Appearance) {
 			if(TimerLastCycleCall + 1700 <= CommonTime()) {
-				if(Array.isArray(A?.Property?.Effect) && (A.Property.Name === BF_TIMER_LOCK_NAME)) {
+				if(Array.isArray(A?.Property?.Effect) && bctLockKind(A) === BF_TIMER_LOCK_NAME) {
 					if((A.Property.RemovalTime) && (A.Property.RemovalTime <= CurrentTime) ) {
 						removeTimerLock(A);
 					}
@@ -2757,6 +2757,14 @@
 		InventoryAdd(Player,BF_TIMER_LOCK_NAME,"ItemMisc");
 	}
 	createBFlocks();
+
+	/** @param {Item} item */
+	function bctLockKind(item) {
+		const property = item?.Property;
+		if (property?.LockedBy !== "HighSecurityPadlock") return "";
+		if (property.Name === BF_LOCK_NAME || property.Name === BF_TIMER_LOCK_NAME) return property.Name;
+		return "";
+	}
 
 	/** Owner, lovers, and any extras. Member numbers must be >= 0; -1 is rejected. */
 	function bctMemberNumberListKeys(C, extra) {
@@ -2832,9 +2840,9 @@
 		let icons = [];
 		let item = args[0];
 		if (InventoryItemHasEffect(item, "Lock")) {
-			if (item.Property && item.Property.LockedBy &&
-				(item.Property.Name === BF_TIMER_LOCK_NAME || item.Property.Name === BF_LOCK_NAME)) {
-				icons.push(item.Property.Name);
+			const lockKind = bctLockKind(item);
+		if (item.Property && lockKind) {
+				icons.push(lockKind);
 				return /** @type {InventoryIcon[]} */ (icons);
 			}
 		}
@@ -2863,7 +2871,7 @@
 		let Item = args[1];
 		if ((C.ID != 0) && !Player.CanInteract()) return false;
 		if ((Item != null) && (Item.Property != null) &&
-		(Item.Property.Name === BF_LOCK_NAME || Item.Property.Name === BF_TIMER_LOCK_NAME) && BFLockAccessOn.has(C.MemberNumber)) return true;
+		bctLockKind(Item) && BFLockAccessOn.has(C.MemberNumber)) return true;
 
 		return next(args);
 	})
@@ -3042,36 +3050,29 @@
 
 
 	modAPI.hookFunction("InventoryItemMiscHighSecurityPadlockLoad",11,(args,next) => {
-		if(DialogFocusSourceItem.Property.Name === BF_TIMER_LOCK_NAME) {
+		if (bctLockKind(DialogFocusSourceItem) === BF_TIMER_LOCK_NAME) {
 			InventoryItemMiscBestFriendTimerPadlockLoad();
-		}else if(DialogFocusSourceItem.Property.Name === BF_LOCK_NAME) {
-			// next(args);
+		} else if(bctLockKind(DialogFocusSourceItem) === BF_LOCK_NAME) {
 			InventoryItemMiscBestFriendPadlockLoad();
-		}
-		else {
+		} else {
 			return next(args);
 		}
 	})
 	modAPI.hookFunction("InventoryItemMiscHighSecurityPadlockDraw",11,(args,next) => {
-		if(DialogFocusSourceItem.Property.Name === BF_TIMER_LOCK_NAME) {
+		if (bctLockKind(DialogFocusSourceItem) === BF_TIMER_LOCK_NAME) {
 			InventoryItemMiscBestFriendTimerPadlockDraw();
-		}else if(DialogFocusSourceItem.Property.Name === BF_LOCK_NAME) {
-			// DialogFocusItem = {Asset : AssetGet("Female3DCG","ItemMisc","LoversPadlock")};
-			// next(args);
+		} else if (bctLockKind(DialogFocusSourceItem) === BF_LOCK_NAME) {
 			InventoryItemMiscBestFriendPadlockDraw();
-		}
-		else {
+		} else {
 			return next(args);
 		}
 	})
 	modAPI.hookFunction("InventoryItemMiscHighSecurityPadlockClick",11,(args,next) => {
-		if(DialogFocusSourceItem.Property.Name === BF_TIMER_LOCK_NAME) {
+		if (bctLockKind(DialogFocusSourceItem) === BF_TIMER_LOCK_NAME) {
 			InventoryItemMiscBestFriendTimerPadlockClick();
-		}else if(DialogFocusSourceItem.Property.Name === BF_LOCK_NAME) {
-			// next(args);
+		} else if(bctLockKind(DialogFocusSourceItem) === BF_LOCK_NAME) {
 			InventoryItemMiscBestFriendPadlockClick();
-		}
-		else {
+		} else {
 			return next(args);
 		}
 	})
